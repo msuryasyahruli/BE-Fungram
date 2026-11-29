@@ -5,6 +5,10 @@ const {
   findId,
   selectAllUser,
   selectUser,
+  selectFollowCounts,
+  toggleFollow,
+  selectFollowers,
+  selectFollowing,
 } = require("../models/user.model");
 const commonHelper = require("../helpers/common.helper");
 const cloudinary = require("../config/cloudinary");
@@ -44,7 +48,19 @@ const usersController = {
         });
       }
       delete user.user_password;
-      return commonHelper.response(res, user, 200, "User profile retrieved");
+      const {
+        rows: [counts],
+      } = await selectFollowCounts(user.user_id);
+      return commonHelper.response(
+        res,
+        {
+          ...user,
+          followers_count: counts?.followers_count ?? 0,
+          following_count: counts?.following_count ?? 0,
+        },
+        200,
+        "User profile retrieved",
+      );
     } catch (err) {
       return commonHelper.failed(res, {
         code: 500,
@@ -151,7 +167,8 @@ const usersController = {
 
   getAllUsers: async (req, res) => {
     try {
-      const result = await selectAllUser();
+      const viewerUserId = await resolveAuthUserId(req);
+      const result = await selectAllUser(viewerUserId);
       return commonHelper.response(
         res,
         result.rows,
@@ -168,6 +185,7 @@ const usersController = {
 
   getDetailUser: async (req, res) => {
     try {
+      const viewerUserId = await resolveAuthUserId(req);
       const user_nickname = String(req.params.nick);
       const { rowCount } = await findNick(user_nickname);
       if (!rowCount) {
@@ -176,7 +194,7 @@ const usersController = {
           message: "User not found",
         });
       }
-      const result = await selectUser(user_nickname);
+      const result = await selectUser(user_nickname, viewerUserId);
       return commonHelper.response(
         res,
         result.rows,
@@ -187,6 +205,80 @@ const usersController = {
       return commonHelper.failed(res, {
         code: 500,
         message: err.message || "Internal server error",
+      });
+    }
+  },
+
+  toggleFollowUser: async (req, res) => {
+    try {
+      const authUserId = await resolveAuthUserId(req);
+      if (!authUserId) {
+        return commonHelper.failed(res, {
+          code: 401,
+          message: "Unauthorized user",
+        });
+      }
+      const targetUserId = String(req.params.id);
+      if (authUserId === targetUserId) {
+        return commonHelper.failed(res, {
+          code: 400,
+          message: "You cannot follow yourself",
+        });
+      }
+      const { rowCount } = await findId(targetUserId);
+      if (!rowCount) {
+        return commonHelper.failed(res, {
+          code: 404,
+          message: "User not found",
+        });
+      }
+      const result = await toggleFollow(authUserId, targetUserId);
+      return commonHelper.response(
+        res,
+        result,
+        200,
+        result.following ? "User followed" : "User unfollowed",
+      );
+    } catch (error) {
+      return commonHelper.failed(res, {
+        code: 500,
+        message: error.message || "Internal server error",
+      });
+    }
+  },
+
+  getFollowers: async (req, res) => {
+    try {
+      const targetUserId = String(req.params.id);
+      const result = await selectFollowers(targetUserId);
+      return commonHelper.response(
+        res,
+        result.rows,
+        200,
+        "Followers retrieved successfully",
+      );
+    } catch (error) {
+      return commonHelper.failed(res, {
+        code: 500,
+        message: error.message || "Internal server error",
+      });
+    }
+  },
+
+  getFollowing: async (req, res) => {
+    try {
+      const targetUserId = String(req.params.id);
+      const result = await selectFollowing(targetUserId);
+      return commonHelper.response(
+        res,
+        result.rows,
+        200,
+        "Following retrieved successfully",
+      );
+    } catch (error) {
+      return commonHelper.failed(res, {
+        code: 500,
+        message: error.message || "Internal server error",
       });
     }
   },

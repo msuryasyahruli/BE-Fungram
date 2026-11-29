@@ -102,19 +102,25 @@ Protected routes require header:
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| `GET` | `/user/me` | Bearer | Get authenticated user profile |
-| `GET` | `/user?p=all` | Public | List verified users |
-| `GET` | `/user/:nick` | Public | Get user profile by nickname |
+| `GET` | `/user/me` | Bearer | Get authenticated user profile with follower/following counts |
+| `GET` | `/user?p=all` | Public (optional Bearer) | List verified users with `is_following` |
+| `GET` | `/user/:nick` | Public (optional Bearer) | Get user profile by nickname with counts and `is_following` |
+| `GET` | `/user/:id/followers` | Public | List followers for a user |
+| `GET` | `/user/:id/following` | Public | List accounts followed by a user |
+| `POST` | `/user/:id/follow` | Bearer | Toggle follow/unfollow for a user |
 | `PUT` | `/user/:id` | Bearer (owner) | Update profile fields and/or upload `user_photo` (`multipart/form-data`, max 2 MB) |
 
 ### Posts (`/api/v1/post`)
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| `GET` | `/post` | Public | List paginated posts (`page`, `limit`, `sortby`, `sort`) |
-| `GET` | `/post/:id` | Public | Get single post detail with `post_images` |
+| `GET` | `/post` | Public (optional Bearer) | List paginated posts with `likes_count`, `is_liked`, `is_saved` |
+| `GET` | `/post/saved/me` | Bearer | List saved/bookmarked posts of authenticated user |
+| `GET` | `/post/:id` | Public (optional Bearer) | Get single post detail with `post_images`, `likes_count`, `is_liked`, `is_saved` |
 | `GET` | `/post/user/:id` | Public | List all posts by user ID |
 | `POST` | `/post` | Bearer | Create post with 1 to 10 `post_image` files (`multipart/form-data`, max 2 MB each) |
+| `POST` | `/post/:id/like` | Bearer | Toggle like/unlike on a post |
+| `POST` | `/post/:id/save` | Bearer | Toggle save/unsave (bookmark) on a post |
 | `PUT` | `/post/:id` | Bearer (owner) | Update post caption |
 | `DELETE` | `/post/:id` | Bearer (owner) | Delete post and remove its images from Cloudinary |
 
@@ -125,6 +131,14 @@ Protected routes require header:
 | `GET` | `/comment/:id` | Public | List comments for a post ID |
 | `POST` | `/comment` | Bearer | Add a comment to a post |
 | `DELETE` | `/comment/:id` | Bearer (owner) | Delete own comment |
+
+### Stories (`/api/v1/story`)
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/story` | Public | List active stories (not expired within 24 hours) |
+| `POST` | `/story` | Bearer | Create story with `story_image` (`multipart/form-data`, max 2 MB) and optional `story_caption` (max 200 chars) |
+| `DELETE` | `/story/:id` | Bearer (owner) | Delete own story and remove its image from Cloudinary |
 
 ## Response Format
 

@@ -2,6 +2,9 @@ const {
   selectAllPosts,
   selectPost,
   selectByUser,
+  selectSavedByUser,
+  togglePostLike,
+  toggleSavedPost,
   insertPost,
   insertPostImages,
   selectPostImages,
@@ -39,12 +42,19 @@ async function resolveAuthUserId(req) {
 const postsController = {
   getAllPosts: async (req, res) => {
     try {
+      const viewerUserId = await resolveAuthUserId(req);
       const page = Math.max(1, Number(req.query.page) || 1);
       const limit = Math.max(1, Number(req.query.limit) || 10);
       const offset = (page - 1) * limit;
       const sortby = req.query.sortby || "created_at";
       const sort = req.query.sort || "DESC";
-      const result = await selectAllPosts(limit, offset, sortby, sort);
+      const result = await selectAllPosts(
+        limit,
+        offset,
+        sortby,
+        sort,
+        viewerUserId,
+      );
       const {
         rows: [count],
       } = await countData();
@@ -73,6 +83,7 @@ const postsController = {
 
   getDetailPost: async (req, res) => {
     try {
+      const viewerUserId = await resolveAuthUserId(req);
       const post_id = String(req.params.id);
       const { rowCount } = await findId(post_id);
       if (!rowCount) {
@@ -81,7 +92,7 @@ const postsController = {
           message: "Post not found",
         });
       }
-      const result = await selectPost(post_id);
+      const result = await selectPost(post_id, viewerUserId);
       return commonHelper.response(
         res,
         result.rows[0],
@@ -294,6 +305,93 @@ const postsController = {
         result.rows,
         200,
         "Post deleted successfully",
+      );
+    } catch (error) {
+      return commonHelper.failed(res, {
+        code: 500,
+        message: error.message || "Internal server error",
+      });
+    }
+  },
+  getSavedPosts: async (req, res) => {
+    try {
+      const userId = await resolveAuthUserId(req);
+      if (!userId) {
+        return commonHelper.failed(res, {
+          code: 401,
+          message: "Unauthorized user",
+        });
+      }
+      const result = await selectSavedByUser(userId);
+      return commonHelper.response(
+        res,
+        result.rows,
+        200,
+        "Saved posts retrieved successfully",
+      );
+    } catch (error) {
+      return commonHelper.failed(res, {
+        code: 500,
+        message: error.message || "Internal server error",
+      });
+    }
+  },
+
+  toggleLike: async (req, res) => {
+    try {
+      const userId = await resolveAuthUserId(req);
+      if (!userId) {
+        return commonHelper.failed(res, {
+          code: 401,
+          message: "Unauthorized user",
+        });
+      }
+      const post_id = String(req.params.id);
+      const { rowCount } = await findId(post_id);
+      if (!rowCount) {
+        return commonHelper.failed(res, {
+          code: 404,
+          message: "Post not found",
+        });
+      }
+      const result = await togglePostLike(post_id, userId);
+      return commonHelper.response(
+        res,
+        result,
+        200,
+        result.liked ? "Post liked" : "Post unliked",
+      );
+    } catch (error) {
+      return commonHelper.failed(res, {
+        code: 500,
+        message: error.message || "Internal server error",
+      });
+    }
+  },
+
+  toggleSave: async (req, res) => {
+    try {
+      const userId = await resolveAuthUserId(req);
+      if (!userId) {
+        return commonHelper.failed(res, {
+          code: 401,
+          message: "Unauthorized user",
+        });
+      }
+      const post_id = String(req.params.id);
+      const { rowCount } = await findId(post_id);
+      if (!rowCount) {
+        return commonHelper.failed(res, {
+          code: 404,
+          message: "Post not found",
+        });
+      }
+      const result = await toggleSavedPost(post_id, userId);
+      return commonHelper.response(
+        res,
+        result,
+        200,
+        result.saved ? "Post saved" : "Removed from saved",
       );
     } catch (error) {
       return commonHelper.failed(res, {

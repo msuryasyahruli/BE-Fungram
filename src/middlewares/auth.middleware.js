@@ -23,4 +23,18 @@ const protect = (req, res, next) => {
   }
 };
 
-module.exports = { protect };
+const optionalProtect = (req, res, next) => {
+  try {
+    if (req.headers.authorization) {
+      const token = req.headers.authorization.split(" ")[1];
+      if (token) {
+        req.payload = authHelper.verifyAccessToken(token);
+      }
+    }
+  } catch {
+    // ignore invalid/expired token on optional auth routes
+  }
+  return next();
+};
+
+module.exports = { protect, optionalProtect };

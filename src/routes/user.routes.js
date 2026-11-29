@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const usersController = require("../controllers/user.controller");
-const { protect } = require("../middlewares/auth.middleware");
+const { protect, optionalProtect } = require("../middlewares/auth.middleware");
 const upload = require("../middlewares/upload.middleware");
 const validate = require("../middlewares/validate.middleware");
 const {
@@ -13,10 +13,14 @@ router
   .get("/me", protect, usersController.profile)
   .get(
     "/",
+    optionalProtect,
     validate(getAllUsersQuerySchema, "query"),
     usersController.getAllUsers,
   )
-  .get("/:nick", usersController.getDetailUser)
+  .get("/:id/followers", usersController.getFollowers)
+  .get("/:id/following", usersController.getFollowing)
+  .get("/:nick", optionalProtect, usersController.getDetailUser)
+  .post("/:id/follow", protect, usersController.toggleFollowUser)
   .put(
     "/:id",
     protect,

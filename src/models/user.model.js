@@ -1,15 +1,97 @@
 const Pool = require("../config/db");
 
-const selectAllUser = () => {
+const selectAllUser = (viewerUserId = null) => {
   return Pool.query(
-    "SELECT user_fullname, user_nickname, user_photo, verify, is_verified_badge FROM users WHERE verify = TRUE",
+    `SELECT users.user_id, users.user_fullname, users.user_nickname, users.user_photo,
+            users.verify, users.is_verified_badge,
+            CASE
+              WHEN $1::VARCHAR IS NULL THEN FALSE
+              ELSE EXISTS(
+                SELECT 1 FROM follows
+                WHERE follows.follower_id = $1 AND follows.following_id = users.user_id
+              )
+            END AS is_following
+     FROM users
+     WHERE users.verify = TRUE`,
+    [viewerUserId],
   );
 };
 
-const selectUser = (user_nickname) => {
+const selectUser = (user_nickname, viewerUserId = null) => {
   return Pool.query(
-    "SELECT user_id, user_fullname, user_photo, user_bio, is_verified_badge FROM users WHERE user_nickname = $1 AND verify = TRUE",
-    [user_nickname],
+    `SELECT users.user_id, users.user_fullname, users.user_nickname, users.user_photo,
+            users.user_bio, users.is_verified_badge,
+            (SELECT COUNT(*)::INT FROM follows WHERE follows.following_id = users.user_id) AS followers_count,
+            (SELECT COUNT(*)::INT FROM follows WHERE follows.follower_id = users.user_id) AS following_count,
+            CASE
+              WHEN $2::VARCHAR IS NULL THEN FALSE
+              ELSE EXISTS(
+                SELECT 1 FROM follows
+                WHERE follows.follower_id = $2 AND follows.following_id = users.user_id
+              )
+            END AS is_following
+     FROM users
+     WHERE users.user_nickname = $1 AND users.verify = TRUE`,
+    [user_nickname, viewerUserId],
+  );
+};
+
+const selectFollowCounts = (user_id) => {
+  return Pool.query(
+    `SELECT
+      (SELECT COUNT(*)::INT FROM follows WHERE following_id = $1) AS followers_count,
+      (SELECT COUNT(*)::INT FROM follows WHERE follower_id = $1) AS following_count`,
+    [user_id],
+  );
+};
+
+const toggleFollow = async (follower_id, following_id) => {
+  const existing = await Pool.query(
+    "SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = $2",
+    [follower_id, following_id],
+  );
+  let following = false;
+  if (existing.rowCount > 0) {
+    await Pool.query(
+      "DELETE FROM follows WHERE follower_id = $1 AND following_id = $2",
+      [follower_id, following_id],
+    );
+    following = false;
+  } else {
+    await Pool.query(
+      "INSERT INTO follows(follower_id, following_id) VALUES($1, $2) ON CONFLICT DO NOTHING",
+      [follower_id, following_id],
+    );
+    following = true;
+  }
+  const {
+    rows: [counts],
+  } = await selectFollowCounts(following_id);
+  return {
+    following,
+    followers_count: counts?.followers_count ?? 0,
+  };
+};
+
+const selectFollowers = (user_id) => {
+  return Pool.query(
+    `SELECT users.user_id, users.user_nickname, users.user_fullname, users.user_photo, users.is_verified_badge
+     FROM follows
+     INNER JOIN users ON users.user_id = follows.follower_id
+     WHERE follows.following_id = $1
+     ORDER BY follows.created_at DESC`,
+    [user_id],
+  );
+};
+
+const selectFollowing = (user_id) => {
+  return Pool.query(
+    `SELECT users.user_id, users.user_nickname, users.user_fullname, users.user_photo, users.is_verified_badge
+     FROM follows
+     INNER JOIN users ON users.user_id = follows.following_id
+     WHERE follows.follower_id = $1
+     ORDER BY follows.created_at DESC`,
+    [user_id],
   );
 };
 
@@ -81,4 +163,8 @@ module.exports = {
   findId,
   selectAllUser,
   selectUser,
+  selectFollowCounts,
+  toggleFollow,
+  selectFollowers,
+  selectFollowing,
 };
