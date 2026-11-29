@@ -1,10 +1,12 @@
 const express = require("express");
 const router = express.Router();
-const usersRouter = require("./users");
-const postsRouter = require("./posts")
-const commentsRouter = require("./comments")
+const authRouter = require("./auth.routes");
+const usersRouter = require("./user.routes");
+const postsRouter = require("./post.routes");
+const commentsRouter = require("./comment.routes");
 
-router.use("/users", usersRouter);
+router.use("/auth", authRouter);
+router.use("/user", usersRouter);
 router.use("/post", postsRouter);
 router.use("/comment", commentsRouter);
 

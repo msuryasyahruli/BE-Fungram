@@ -1,33 +1,50 @@
 CREATE DATABASE fungram;
 
-CREATE TABLE users(
+CREATE TABLE IF NOT EXISTS users(
     user_id VARCHAR PRIMARY KEY,
-    user_email VARCHAR NOT NULL,
-    user_fullname VARCHAR,
-    user_nickname VARCHAR NOT NULL,
-    user_password VARCHAR NOT NULL,
+    user_email VARCHAR(255) NOT NULL UNIQUE,
+    user_fullname VARCHAR(255),
+    user_nickname VARCHAR(255) NOT NULL UNIQUE,
+    user_password VARCHAR(255) NOT NULL,
     user_photo VARCHAR,
-    user_bio VARCHAR
+    user_bio VARCHAR,
+    verify BOOLEAN DEFAULT FALSE,
+    is_verified_badge BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
-CREATE TABLE posts(
+CREATE TABLE IF NOT EXISTS posts(
     post_id VARCHAR PRIMARY KEY,
     user_id VARCHAR NOT NULL,
     post_image VARCHAR,
     post_captions VARCHAR,
-    time TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    Foreign Key (user_id) REFERENCES users(user_id)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
-CREATE TABLE contentImg (
+CREATE TABLE IF NOT EXISTS contentImg (
     img_id VARCHAR PRIMARY KEY,
-    post_id VARCHAR NOT NULL
+    post_id VARCHAR NOT NULL,
+    img_url VARCHAR NOT NULL,
+    public_id VARCHAR,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    FOREIGN KEY (post_id) REFERENCES posts(post_id) ON DELETE CASCADE
 );
 
-CREATE TABLE comments(
+CREATE TABLE IF NOT EXISTS comments(
     comment_id VARCHAR PRIMARY KEY,
     comment_text VARCHAR NOT NULL,
     post_id VARCHAR NOT NULL,
-    user_nickname VARCHAR NOT NULL,
-    time TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+    user_nickname VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    FOREIGN KEY (post_id) REFERENCES posts(post_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_nickname) REFERENCES users(user_nickname) ON DELETE CASCADE
 );
+
+CREATE INDEX IF NOT EXISTS idx_posts_user_id ON posts(user_id);
+CREATE INDEX IF NOT EXISTS idx_posts_created_at ON posts(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_comments_post_id ON comments(post_id);

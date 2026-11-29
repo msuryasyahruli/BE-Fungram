@@ -8,4 +8,14 @@ const response = (res, result, status, message, pagination) => {
   res.status(status).json(resultPrint);
 };
 
-module.exports = { response };
+const failed = (res, payload = {}) => {
+  const statusCode = payload.code || 500;
+  res.status(statusCode).json({
+    status: payload.status || "error",
+    statusCode,
+    message: payload.message || "Internal server error",
+    error: payload.error ?? [],
+  });
+};
+
+module.exports = { response, failed };

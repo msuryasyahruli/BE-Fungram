@@ -1,6 +1,18 @@
-node_modules 
-.env 
-.vscode 
-upload
+# Dependencies
+node_modules/
+
+# Environment
+.env
+
+# Editor & OS
+.vscode/
+
+# Uploads
+upload/
+
+# Examples & local docs
 example.js
 examples.js
+example.*.js
+anti-slop/
+docs/

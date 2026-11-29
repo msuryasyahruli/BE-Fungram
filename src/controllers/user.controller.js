@@ -1,0 +1,195 @@
+const {
+  findEmail,
+  updateUser,
+  findNick,
+  findId,
+  selectAllUser,
+  selectUser,
+} = require("../models/user.model");
+const commonHelper = require("../helpers/common.helper");
+const cloudinary = require("../config/cloudinary");
+
+function extractCloudinaryPublicId(imageUrl) {
+  if (typeof imageUrl === "string" && imageUrl.includes("/upload/")) {
+    const afterUpload = imageUrl.split("/upload/")[1] || "";
+    const withoutVersion = afterUpload.replace(/^v\d+\//, "");
+    const withoutExt = withoutVersion.replace(/\.[^/.]+$/, "");
+    if (withoutExt) return withoutExt;
+  }
+  return "";
+}
+
+async function resolveAuthUserId(req) {
+  let userId = req.payload?.user_id;
+  if (!userId && req.payload?.user_email) {
+    const {
+      rows: [authUser],
+    } = await findEmail(req.payload.user_email);
+    userId = authUser?.user_id;
+  }
+  return userId || null;
+}
+
+const usersController = {
+  profile: async (req, res) => {
+    try {
+      const user_email = req.payload.user_email;
+      const {
+        rows: [user],
+      } = await findEmail(user_email);
+      if (!user) {
+        return commonHelper.failed(res, {
+          code: 404,
+          message: "User not found",
+        });
+      }
+      delete user.user_password;
+      return commonHelper.response(res, user, 200, "User profile retrieved");
+    } catch (err) {
+      return commonHelper.failed(res, {
+        code: 500,
+        message: err.message || "Internal server error",
+      });
+    }
+  },
+
+  updateUser: async (req, res) => {
+    let uploadedPublicId = "";
+    try {
+      const authUserId = await resolveAuthUserId(req);
+      if (!authUserId) {
+        return commonHelper.failed(res, {
+          code: 401,
+          message: "Unauthorized user",
+        });
+      }
+
+      const user_id = String(req.params.id);
+      if (authUserId !== user_id) {
+        return commonHelper.failed(res, {
+          code: 403,
+          message: "You are not allowed to update this profile",
+        });
+      }
+
+      const { user_email, user_fullname, user_nickname, user_bio } = req.body;
+      const hasBodyField =
+        user_email !== undefined ||
+        user_fullname !== undefined ||
+        user_nickname !== undefined ||
+        user_bio !== undefined;
+
+      if (!hasBodyField && !req.file) {
+        return commonHelper.failed(res, {
+          code: 400,
+          message: "At least one field or profile photo is required to update",
+        });
+      }
+
+      const { rows, rowCount } = await findId(user_id);
+      if (!rowCount) {
+        return commonHelper.failed(res, {
+          code: 404,
+          message: "User not found",
+        });
+      }
+
+      const oldPhotoPublicId = extractCloudinaryPublicId(rows[0]?.user_photo);
+      let user_photo;
+
+      if (req.file) {
+        const uploadResult = await cloudinary.uploader.upload(req.file.path, {
+          folder: "Fungram/Profile",
+        });
+        uploadedPublicId = uploadResult.public_id;
+        user_photo = uploadResult.secure_url;
+      }
+
+      const result = await updateUser({
+        user_id,
+        user_email,
+        user_fullname,
+        user_nickname,
+        user_bio,
+        user_photo,
+      });
+
+      if (
+        req.file &&
+        oldPhotoPublicId &&
+        oldPhotoPublicId !== uploadedPublicId
+      ) {
+        await cloudinary.uploader
+          .destroy(oldPhotoPublicId, {
+            resource_type: "image",
+            invalidate: true,
+          })
+          .catch(() => {});
+      }
+
+      return commonHelper.response(
+        res,
+        result.rows[0],
+        200,
+        "User updated successfully",
+      );
+    } catch (error) {
+      if (uploadedPublicId) {
+        await cloudinary.uploader
+          .destroy(uploadedPublicId, {
+            resource_type: "image",
+            invalidate: true,
+          })
+          .catch(() => {});
+      }
+      return commonHelper.failed(res, {
+        code: 500,
+        message: error.message || "Internal server error",
+      });
+    }
+  },
+
+  getAllUsers: async (req, res) => {
+    try {
+      const result = await selectAllUser();
+      return commonHelper.response(
+        res,
+        result.rows,
+        200,
+        "Users retrieved successfully",
+      );
+    } catch (error) {
+      return commonHelper.failed(res, {
+        code: 500,
+        message: error.message || "Internal server error",
+      });
+    }
+  },
+
+  getDetailUser: async (req, res) => {
+    try {
+      const user_nickname = String(req.params.nick);
+      const { rowCount } = await findNick(user_nickname);
+      if (!rowCount) {
+        return commonHelper.failed(res, {
+          code: 404,
+          message: "User not found",
+        });
+      }
+      const result = await selectUser(user_nickname);
+      return commonHelper.response(
+        res,
+        result.rows,
+        200,
+        "User retrieved successfully",
+      );
+    } catch (err) {
+      return commonHelper.failed(res, {
+        code: 500,
+        message: err.message || "Internal server error",
+      });
+    }
+  },
+};
+
+module.exports = usersController;
