@@ -1,6 +1,6 @@
 const Pool = require("../config/db");
 
-const selectActiveStories = () => {
+const selectActiveStories = (viewerUserId) => {
   return Pool.query(
     `SELECT stories.story_id, stories.user_id, stories.story_image, stories.story_caption,
             stories.created_at, stories.expires_at,
@@ -8,7 +8,16 @@ const selectActiveStories = () => {
      FROM stories
      INNER JOIN users ON users.user_id = stories.user_id
      WHERE stories.expires_at > CURRENT_TIMESTAMP
+       AND (
+         stories.user_id = $1
+         OR EXISTS (
+           SELECT 1 FROM follows
+           WHERE follows.follower_id = $1
+             AND follows.following_id = stories.user_id
+         )
+       )
      ORDER BY stories.created_at ASC`,
+    [viewerUserId],
   );
 };
 

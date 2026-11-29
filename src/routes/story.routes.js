@@ -7,7 +7,7 @@ const validate = require("../middlewares/validate.middleware");
 const { createStorySchema } = require("../validations/story.validation");
 
 router
-  .get("/", storyController.getActiveStories)
+  .get("/", protect, storyController.getActiveStories)
   .post(
     "/",
     protect,

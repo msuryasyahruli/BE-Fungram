@@ -23,7 +23,14 @@ async function resolveAuthUserId(req) {
 const storyController = {
   getActiveStories: async (req, res) => {
     try {
-      const result = await selectActiveStories();
+      const authUserId = await resolveAuthUserId(req);
+      if (!authUserId) {
+        return commonHelper.failed(res, {
+          code: 401,
+          message: "Unauthorized user",
+        });
+      }
+      const result = await selectActiveStories(authUserId);
       return commonHelper.response(
         res,
         result.rows,

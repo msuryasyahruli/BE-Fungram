@@ -136,7 +136,7 @@ Protected routes require header:
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| `GET` | `/story` | Public | List active stories (not expired within 24 hours) |
+| `GET` | `/story` | Bearer | List active stories (24h) from followed users and self |
 | `POST` | `/story` | Bearer | Create story with `story_image` (`multipart/form-data`, max 2 MB) and optional `story_caption` (max 200 chars) |
 | `DELETE` | `/story/:id` | Bearer (owner) | Delete own story and remove its image from Cloudinary |
 
