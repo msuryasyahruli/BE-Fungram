@@ -4,7 +4,7 @@ REST API backend for the Fungram photo-sharing social app, built with Express, P
 
 ## Tech Stack
 
-- **Runtime & Framework:** Node.js (18+), Express 4
+- **Runtime & Framework:** Node.js (24.x), Express 4
 - **Database:** PostgreSQL (`pg`)
 - **Media Storage:** Cloudinary + Multer (JPEG/JPG/PNG, max 2 MB per file)
 - **Authentication:** JWT access & refresh tokens (`jsonwebtoken`) + `bcryptjs`
@@ -31,7 +31,7 @@ fungram API/
 
 ### 1. Prerequisites
 
-- Node.js `18.x` or newer
+- Node.js `24.x` or newer
 - PostgreSQL database (local or hosted such as Neon)
 - Cloudinary account
 
