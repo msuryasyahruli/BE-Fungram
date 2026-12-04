@@ -11,11 +11,11 @@ const getAllPostsQuerySchema = Joi.object({
     "number.max": "Limit must be at most 100",
   }),
   sortby: Joi.string()
-    .valid("created_at", "post_id", "user_id", "post_captions")
+    .valid("created_at", "updated_at", "post_id", "id", "user_id", "post_captions", "caption")
     .optional()
     .messages({
       "any.only":
-        "Sortby must be one of created_at, post_id, user_id, post_captions",
+        "Sortby must be one of created_at, updated_at, post_id, id, user_id, post_captions, caption",
     }),
   sort: Joi.string()
     .valid("ASC", "DESC", "asc", "desc")
