@@ -1,8 +1,15 @@
 const { createUser, findEmail, findNick } = require("../models/user.model");
+const {
+  insertRefreshToken,
+  findRefreshToken,
+  revokeRefreshToken,
+} = require("../models/refreshToken.model");
 const bcrypt = require("bcryptjs");
 const { v4: uuidv4 } = require("uuid");
 const authHelper = require("../helpers/auth.helper");
 const commonHelper = require("../helpers/common.helper");
+
+const REFRESH_TTL_MS = 24 * 60 * 60 * 1000;
 
 const authController = {
   registerUser: async (req, res) => {
@@ -82,8 +89,17 @@ const authController = {
         user_id: user.user_id,
         user_email: user.user_email,
       };
-      user.token = authHelper.generateToken(payload);
-      user.refreshToken = authHelper.refreshToken(payload);
+      const accessToken = authHelper.generateToken(payload);
+      const refreshTokenValue = authHelper.refreshToken(payload);
+
+      await insertRefreshToken({
+        user_id: user.user_id,
+        token: refreshTokenValue,
+        expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+      });
+
+      user.token = accessToken;
+      user.refreshToken = refreshTokenValue;
       return commonHelper.response(res, user, 201, "Login successful");
     } catch (err) {
       return commonHelper.failed(res, {
@@ -93,17 +109,40 @@ const authController = {
     }
   },
 
-  refreshToken: (req, res) => {
+  refreshToken: async (req, res) => {
     try {
       const { refreshToken } = req.body;
       const decoded = authHelper.verifyRefreshToken(refreshToken);
+
+      const {
+        rows: [stored],
+      } = await findRefreshToken(refreshToken);
+      if (stored && (stored.revoked_at || new Date(stored.expires_at) <= new Date())) {
+        return commonHelper.failed(res, {
+          code: 401,
+          message: "Invalid or expired refresh token",
+        });
+      }
+
       const payload = {
         user_id: decoded.user_id,
         user_email: decoded.user_email,
       };
+      const newAccessToken = authHelper.generateToken(payload);
+      const newRefreshToken = authHelper.refreshToken(payload);
+
+      if (stored) {
+        await revokeRefreshToken(refreshToken);
+      }
+      await insertRefreshToken({
+        user_id: decoded.user_id,
+        token: newRefreshToken,
+        expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+      });
+
       const result = {
-        token: authHelper.generateToken(payload),
-        refreshToken: authHelper.refreshToken(payload),
+        token: newAccessToken,
+        refreshToken: newRefreshToken,
       };
       return commonHelper.response(
         res,
@@ -115,6 +154,19 @@ const authController = {
       return commonHelper.failed(res, {
         code: 401,
         message: "Invalid or expired refresh token",
+      });
+    }
+  },
+
+  logout: async (req, res) => {
+    try {
+      const { refreshToken } = req.body;
+      await revokeRefreshToken(refreshToken);
+      return commonHelper.response(res, null, 200, "Logged out successfully");
+    } catch (err) {
+      return commonHelper.failed(res, {
+        code: 500,
+        message: err.message || "Internal server error",
       });
     }
   },

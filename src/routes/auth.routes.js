@@ -6,6 +6,7 @@ const {
   registerSchema,
   loginSchema,
   refreshTokenSchema,
+  logoutSchema,
 } = require("../validations/auth.validation");
 
 router
@@ -14,7 +15,8 @@ router
   .post(
     "/refreshToken",
     validate(refreshTokenSchema),
-    authController.refreshToken
-  );
+    authController.refreshToken,
+  )
+  .post("/logout", validate(logoutSchema), authController.logout);
 
 module.exports = router;

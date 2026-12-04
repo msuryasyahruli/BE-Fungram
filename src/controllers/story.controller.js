@@ -5,20 +5,10 @@ const {
   insertStory,
   deleteStory,
 } = require("../models/story.model");
-const { findEmail } = require("../models/user.model");
+const { resolveAuthUserId } = require("../helpers/authUser.helper");
+const { destroyCloudinaryAssets } = require("../helpers/cloudinary.helper");
 const commonHelper = require("../helpers/common.helper");
 const cloudinary = require("../config/cloudinary");
-
-async function resolveAuthUserId(req) {
-  let userId = req.payload?.user_id;
-  if (!userId && req.payload?.user_email) {
-    const {
-      rows: [authUser],
-    } = await findEmail(req.payload.user_email);
-    userId = authUser?.user_id;
-  }
-  return userId || null;
-}
 
 const storyController = {
   getActiveStories: async (req, res) => {
@@ -86,12 +76,7 @@ const storyController = {
       );
     } catch (error) {
       if (uploadedPublicId) {
-        await cloudinary.uploader
-          .destroy(uploadedPublicId, {
-            resource_type: "image",
-            invalidate: true,
-          })
-          .catch(() => {});
+        await destroyCloudinaryAssets([uploadedPublicId]).catch(() => {});
       }
       return commonHelper.failed(res, {
         code: 500,
@@ -127,12 +112,7 @@ const storyController = {
       }
 
       if (rows[0].public_id) {
-        await cloudinary.uploader
-          .destroy(rows[0].public_id, {
-            resource_type: "image",
-            invalidate: true,
-          })
-          .catch(() => {});
+        await destroyCloudinaryAssets([rows[0].public_id]).catch(() => {});
       }
 
       const result = await deleteStory(story_id);

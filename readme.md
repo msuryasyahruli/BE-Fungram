@@ -66,7 +66,7 @@ CLOUDINARY_UPLOAD_PREFIX=https://api.cloudinary.com
 
 ### 4. Setup Database
 
-Run `query.sql` against your PostgreSQL database to create the `users`, `posts`, `contentimg`, and `comments` tables along with indexes.
+Run `query.sql` against your PostgreSQL database to create the `users`, `refresh_tokens`, `posts`, `post_media`, `follows`, `likes`, `comments`, `stories`, `saved_posts`, `notifications`, `conversations`, `conversation_participants`, and `messages` tables along with indexes.
 
 ### 5. Run the Server
 
@@ -97,12 +97,14 @@ Protected routes require header:
 | `POST` | `/auth/register` | Public | Register a new user account |
 | `POST` | `/auth/login` | Public | Login and receive access + refresh tokens |
 | `POST` | `/auth/refreshToken` | Public | Exchange a valid refresh token for new tokens |
+| `POST` | `/auth/logout` | Public | Revoke refresh token |
 
 ### Users (`/api/v1/user`)
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
 | `GET` | `/user/me` | Bearer | Get authenticated user profile with follower/following counts |
+| `GET` | `/user/search?q=` | Public | Search verified users by username or display name |
 | `GET` | `/user?p=all` | Public (optional Bearer) | List verified users with `is_following` |
 | `GET` | `/user/:nick` | Public (optional Bearer) | Get user profile by nickname with counts and `is_following` |
 | `GET` | `/user/:id/followers` | Public | List followers for a user |
@@ -139,6 +141,23 @@ Protected routes require header:
 | `GET` | `/story` | Bearer | List active stories (24h) from followed users and self |
 | `POST` | `/story` | Bearer | Create story with `story_image` (`multipart/form-data`, max 2 MB) and optional `story_caption` (max 200 chars) |
 | `DELETE` | `/story/:id` | Bearer (owner) | Delete own story and remove its image from Cloudinary |
+
+### Notifications (`/api/v1/notifications`)
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/notifications` | Bearer | List paginated notifications for authenticated user |
+| `PATCH` | `/notifications/read` | Bearer | Mark specific notification `ids` or all unread notifications as read |
+
+### Conversations (`/api/v1/conversations`)
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/conversations` | Bearer | List conversations of authenticated user |
+| `POST` | `/conversations` | Bearer | Find or create conversation with `participant_id` |
+| `GET` | `/conversations/:id/messages` | Bearer | List messages in a conversation |
+| `POST` | `/conversations/:id/messages` | Bearer | Send a message (`body` and/or `media_url`) |
+| `PATCH` | `/conversations/:id/read` | Bearer | Mark conversation as read |
 
 ## Response Format
 

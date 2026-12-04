@@ -9,30 +9,16 @@ const {
   toggleFollow,
   selectFollowers,
   selectFollowing,
+  searchUsers,
 } = require("../models/user.model");
+const { createNotification } = require("../models/notification.model");
+const { resolveAuthUserId } = require("../helpers/authUser.helper");
+const {
+  extractCloudinaryPublicId,
+  destroyCloudinaryAssets,
+} = require("../helpers/cloudinary.helper");
 const commonHelper = require("../helpers/common.helper");
 const cloudinary = require("../config/cloudinary");
-
-function extractCloudinaryPublicId(imageUrl) {
-  if (typeof imageUrl === "string" && imageUrl.includes("/upload/")) {
-    const afterUpload = imageUrl.split("/upload/")[1] || "";
-    const withoutVersion = afterUpload.replace(/^v\d+\//, "");
-    const withoutExt = withoutVersion.replace(/\.[^/.]+$/, "");
-    if (withoutExt) return withoutExt;
-  }
-  return "";
-}
-
-async function resolveAuthUserId(req) {
-  let userId = req.payload?.user_id;
-  if (!userId && req.payload?.user_email) {
-    const {
-      rows: [authUser],
-    } = await findEmail(req.payload.user_email);
-    userId = authUser?.user_id;
-  }
-  return userId || null;
-}
 
 const usersController = {
   profile: async (req, res) => {
@@ -135,12 +121,7 @@ const usersController = {
         oldPhotoPublicId &&
         oldPhotoPublicId !== uploadedPublicId
       ) {
-        await cloudinary.uploader
-          .destroy(oldPhotoPublicId, {
-            resource_type: "image",
-            invalidate: true,
-          })
-          .catch(() => {});
+        await destroyCloudinaryAssets([oldPhotoPublicId]).catch(() => {});
       }
 
       return commonHelper.response(
@@ -151,12 +132,7 @@ const usersController = {
       );
     } catch (error) {
       if (uploadedPublicId) {
-        await cloudinary.uploader
-          .destroy(uploadedPublicId, {
-            resource_type: "image",
-            invalidate: true,
-          })
-          .catch(() => {});
+        await destroyCloudinaryAssets([uploadedPublicId]).catch(() => {});
       }
       return commonHelper.failed(res, {
         code: 500,
@@ -174,6 +150,25 @@ const usersController = {
         result.rows,
         200,
         "Users retrieved successfully",
+      );
+    } catch (error) {
+      return commonHelper.failed(res, {
+        code: 500,
+        message: error.message || "Internal server error",
+      });
+    }
+  },
+
+  searchUsers: async (req, res) => {
+    try {
+      const query = req.query.q || "";
+      const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+      const result = await searchUsers(query, limit);
+      return commonHelper.response(
+        res,
+        result.rows,
+        200,
+        "Users searched successfully",
       );
     } catch (error) {
       return commonHelper.failed(res, {
@@ -232,12 +227,22 @@ const usersController = {
           message: "User not found",
         });
       }
-      const result = await toggleFollow(authUserId, targetUserId);
+      const { following, newlyFollowed, followers_count } = await toggleFollow(
+        authUserId,
+        targetUserId,
+      );
+      if (newlyFollowed) {
+        await createNotification({
+          recipient_id: targetUserId,
+          actor_id: authUserId,
+          kind: "follow",
+        }).catch(() => {});
+      }
       return commonHelper.response(
         res,
-        result,
+        { following, followers_count },
         200,
-        result.following ? "User followed" : "User unfollowed",
+        following ? "User followed" : "User unfollowed",
       );
     } catch (error) {
       return commonHelper.failed(res, {

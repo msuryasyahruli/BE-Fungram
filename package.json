@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
+    "seed": "node seed.js",
     "lint": "eslint --fix --ext .js,.jsx ."
   },
   "author": "",

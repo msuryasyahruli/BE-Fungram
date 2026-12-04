@@ -51,4 +51,5 @@ module.exports = {
   registerSchema,
   loginSchema,
   refreshTokenSchema,
+  logoutSchema: refreshTokenSchema,
 };

@@ -11,6 +11,7 @@ const {
 
 router
   .get("/me", protect, usersController.profile)
+  .get("/search", usersController.searchUsers)
   .get(
     "/",
     optionalProtect,

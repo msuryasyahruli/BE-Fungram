@@ -13,31 +13,15 @@ const {
   countData,
   findId,
 } = require("../models/post.model");
+const { createNotification } = require("../models/notification.model");
 const { v4: uuidv4 } = require("uuid");
-const { findEmail } = require("../models/user.model");
+const { resolveAuthUserId } = require("../helpers/authUser.helper");
+const {
+  extractCloudinaryPublicId,
+  destroyCloudinaryAssets,
+} = require("../helpers/cloudinary.helper");
 const commonHelper = require("../helpers/common.helper");
 const cloudinary = require("../config/cloudinary");
-
-function extractCloudinaryPublicId(imageUrl, fallbackImg) {
-  if (typeof imageUrl === "string" && imageUrl.includes("/upload/")) {
-    const afterUpload = imageUrl.split("/upload/")[1] || "";
-    const withoutVersion = afterUpload.replace(/^v\d+\//, "");
-    const withoutExt = withoutVersion.replace(/\.[^/.]+$/, "");
-    if (withoutExt) return withoutExt;
-  }
-  return fallbackImg || "";
-}
-
-async function resolveAuthUserId(req) {
-  let userId = req.payload?.user_id;
-  if (!userId && req.payload?.user_email) {
-    const {
-      rows: [authUser],
-    } = await findEmail(req.payload.user_email);
-    userId = authUser?.user_id;
-  }
-  return userId || null;
-}
 
 const postsController = {
   getAllPosts: async (req, res) => {
@@ -152,15 +136,7 @@ const postsController = {
       uploadedPublicIds = uploadResults.map((r) => r.public_id);
       const post_image = uploadResults[0].secure_url;
       const { post_captions } = req.body;
-      const length = 8;
-      let post_id = "";
-      const characters =
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-      for (let i = 0; i < length; i++) {
-        post_id += characters.charAt(
-          Math.floor(Math.random() * characters.length),
-        );
-      }
+      const post_id = uuidv4();
       const result = await insertPost({
         post_id,
         user_id,
@@ -169,9 +145,13 @@ const postsController = {
       });
       await insertPostImages(
         post_id,
-        uploadResults.map((r) => ({
+        uploadResults.map((r, index) => ({
           img_id: uuidv4(),
           img_url: r.secure_url,
+          media_type: `${r.resource_type || "image"}/${r.format || "jpeg"}`,
+          width: r.width || null,
+          height: r.height || null,
+          position: index,
           public_id: r.public_id,
         })),
       );
@@ -187,16 +167,7 @@ const postsController = {
       );
     } catch (err) {
       if (uploadedPublicIds.length > 0) {
-        await Promise.all(
-          uploadedPublicIds.map((publicId) =>
-            cloudinary.uploader
-              .destroy(publicId, {
-                resource_type: "image",
-                invalidate: true,
-              })
-              .catch(() => {}),
-          ),
-        );
+        await destroyCloudinaryAssets(uploadedPublicIds).catch(() => {});
       }
       return commonHelper.failed(res, {
         code: 500,
@@ -281,13 +252,8 @@ const postsController = {
         publicIds.add(coverPublicId);
       }
       if (publicIds.size > 0) {
-        const destroyResults = await Promise.all(
-          Array.from(publicIds).map((publicId) =>
-            cloudinary.uploader.destroy(publicId, {
-              resource_type: "image",
-              invalidate: true,
-            }),
-          ),
+        const destroyResults = await destroyCloudinaryAssets(
+          Array.from(publicIds),
         );
         const hasFailure = destroyResults.some(
           (r) => r.result !== "ok" && r.result !== "not found",
@@ -313,6 +279,7 @@ const postsController = {
       });
     }
   },
+
   getSavedPosts: async (req, res) => {
     try {
       const userId = await resolveAuthUserId(req);
@@ -347,19 +314,33 @@ const postsController = {
         });
       }
       const post_id = String(req.params.id);
-      const { rowCount } = await findId(post_id);
+      const {
+        rows: [postRow],
+        rowCount,
+      } = await findId(post_id);
       if (!rowCount) {
         return commonHelper.failed(res, {
           code: 404,
           message: "Post not found",
         });
       }
-      const result = await togglePostLike(post_id, userId);
+      const { liked, newlyLiked, likes_count } = await togglePostLike(
+        post_id,
+        userId,
+      );
+      if (newlyLiked && postRow?.user_id) {
+        await createNotification({
+          recipient_id: postRow.user_id,
+          actor_id: userId,
+          kind: "like",
+          target_id: post_id,
+        }).catch(() => {});
+      }
       return commonHelper.response(
         res,
-        result,
+        { liked, likes_count },
         200,
-        result.liked ? "Post liked" : "Post unliked",
+        liked ? "Post liked" : "Post unliked",
       );
     } catch (error) {
       return commonHelper.failed(res, {
