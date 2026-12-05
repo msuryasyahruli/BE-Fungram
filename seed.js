@@ -50,6 +50,69 @@ const DUMMY_USERS = [
     avatar_url: "https://picsum.photos/seed/fungram-bima/300/300",
     is_verified_badge: false,
   },
+  {
+    id: "11111111-1111-4111-8111-111111111106",
+    username: "sara_reads",
+    email: "sara@mail.com",
+    display_name: "Sara Nabila",
+    bio: "Bookstores, tea & quiet mornings",
+    avatar_url: "https://picsum.photos/seed/fungram-sara/300/300",
+    is_verified_badge: false,
+  },
+  {
+    id: "11111111-1111-4111-8111-111111111107",
+    username: "dimas_film",
+    email: "dimas@mail.com",
+    display_name: "Dimas Prakoso",
+    bio: "35mm film grain & neon nights",
+    avatar_url: "https://picsum.photos/seed/fungram-dimas/300/300",
+    is_verified_badge: true,
+  },
+  {
+    id: "11111111-1111-4111-8111-111111111108",
+    username: "clara_cook",
+    email: "clara@mail.com",
+    display_name: "Clara Wijaya",
+    bio: "Home recipes & sourdough experiments",
+    avatar_url: "https://picsum.photos/seed/fungram-clara/300/300",
+    is_verified_badge: false,
+  },
+  {
+    id: "11111111-1111-4111-8111-111111111109",
+    username: "farhan_run",
+    email: "farhan@mail.com",
+    display_name: "Farhan Hakim",
+    bio: "Morning 10K & mountain trails",
+    avatar_url: "https://picsum.photos/seed/fungram-farhan/300/300",
+    is_verified_badge: false,
+  },
+  {
+    id: "11111111-1111-4111-8111-111111111110",
+    username: "lina_design",
+    email: "lina@mail.com",
+    display_name: "Lina Kartika",
+    bio: "Type systems, posters & print",
+    avatar_url: "https://picsum.photos/seed/fungram-lina/300/300",
+    is_verified_badge: true,
+  },
+  {
+    id: "11111111-1111-4111-8111-111111111111",
+    username: "yoga_music",
+    email: "yoga@mail.com",
+    display_name: "Yoga Santoso",
+    bio: "Synths, vinyl records & late jams",
+    avatar_url: "https://picsum.photos/seed/fungram-yoga/300/300",
+    is_verified_badge: false,
+  },
+  {
+    id: "11111111-1111-4111-8111-111111111112",
+    username: "tari_garden",
+    email: "tari@mail.com",
+    display_name: "Tari Permata",
+    bio: "Balcony plants & botanical sketches",
+    avatar_url: "https://picsum.photos/seed/fungram-tari/300/300",
+    is_verified_badge: false,
+  },
 ];
 
 const EXISTING = {
@@ -63,6 +126,7 @@ const DUMMY_POSTS = [
     id: "22222222-2222-4222-8222-222222222201",
     user_id: DUMMY_USERS[0].id,
     caption: "Morning light and pour-over before the city wakes up.",
+    hoursAgo: 2,
     images: [
       "https://picsum.photos/seed/fungram-post-1a/800/800",
       "https://picsum.photos/seed/fungram-post-1b/800/800",
@@ -72,13 +136,115 @@ const DUMMY_POSTS = [
     id: "22222222-2222-4222-8222-222222222202",
     user_id: DUMMY_USERS[1].id,
     caption: "Clean lines and concrete shadows.",
+    hoursAgo: 4,
     images: ["https://picsum.photos/seed/fungram-post-2a/800/800"],
   },
   {
     id: "22222222-2222-4222-8222-222222222203",
     user_id: DUMMY_USERS[3].id,
     caption: "Quick weekend color study.",
+    hoursAgo: 6,
     images: ["https://picsum.photos/seed/fungram-post-3a/800/800"],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222204",
+    user_id: DUMMY_USERS[2].id,
+    caption: "Late-night desk setup and fresh mechanical switches.",
+    hoursAgo: 8,
+    images: [
+      "https://picsum.photos/seed/fungram-post-4a/800/800",
+      "https://picsum.photos/seed/fungram-post-4b/800/800",
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222205",
+    user_id: DUMMY_USERS[4].id,
+    caption: "Fog rolling over the ridge right at sunrise.",
+    hoursAgo: 10,
+    images: [
+      "https://picsum.photos/seed/fungram-post-5a/800/800",
+      "https://picsum.photos/seed/fungram-post-5b/800/800",
+      "https://picsum.photos/seed/fungram-post-5c/800/800",
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222206",
+    user_id: DUMMY_USERS[5].id,
+    caption: "Found two out-of-print paperbacks in a corner shop.",
+    hoursAgo: 14,
+    images: ["https://picsum.photos/seed/fungram-post-6a/800/800"],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222207",
+    user_id: DUMMY_USERS[6].id,
+    caption: "Portra 400 after the rain stopped.",
+    hoursAgo: 18,
+    images: [
+      "https://picsum.photos/seed/fungram-post-7a/800/800",
+      "https://picsum.photos/seed/fungram-post-7b/800/800",
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222208",
+    user_id: DUMMY_USERS[7].id,
+    caption: "Country loaf fresh out of the Dutch oven.",
+    hoursAgo: 22,
+    images: ["https://picsum.photos/seed/fungram-post-8a/800/800"],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222209",
+    user_id: DUMMY_USERS[8].id,
+    caption: "12km trail loop done before 7 AM.",
+    hoursAgo: 26,
+    images: ["https://picsum.photos/seed/fungram-post-9a/800/800"],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222210",
+    user_id: DUMMY_USERS[9].id,
+    caption: "Testing grid ratios for a new exhibition poster.",
+    hoursAgo: 30,
+    images: [
+      "https://picsum.photos/seed/fungram-post-10a/800/800",
+      "https://picsum.photos/seed/fungram-post-10b/800/800",
+    ],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222211",
+    user_id: DUMMY_USERS[10].id,
+    caption: "Weekend crate digging paid off.",
+    hoursAgo: 36,
+    images: ["https://picsum.photos/seed/fungram-post-11a/800/800"],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222212",
+    user_id: DUMMY_USERS[11].id,
+    caption: "New monstera leaf finally unfurled today.",
+    hoursAgo: 42,
+    images: ["https://picsum.photos/seed/fungram-post-12a/800/800"],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222213",
+    user_id: DUMMY_USERS[0].id,
+    caption: "Crosswalk reflections at dusk.",
+    hoursAgo: 48,
+    images: ["https://picsum.photos/seed/fungram-post-13a/800/800"],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222214",
+    user_id: DUMMY_USERS[6].id,
+    caption: "Midnight train platform in monochrome.",
+    hoursAgo: 54,
+    images: ["https://picsum.photos/seed/fungram-post-14a/800/800"],
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222215",
+    user_id: DUMMY_USERS[9].id,
+    caption: "Fresh studio print proofs ready for framing.",
+    hoursAgo: 60,
+    images: [
+      "https://picsum.photos/seed/fungram-post-15a/800/800",
+      "https://picsum.photos/seed/fungram-post-15b/800/800",
+    ],
   },
 ];
 
@@ -107,10 +273,10 @@ async function seed() {
   // 2. Insert dummy posts + post_media
   for (const p of DUMMY_POSTS) {
     await Pool.query(
-      `INSERT INTO posts(id, user_id, post_image, caption)
-       VALUES($1, $2, $3, $4)
+      `INSERT INTO posts(id, user_id, post_image, caption, created_at, updated_at)
+       VALUES($1, $2, $3, $4, CURRENT_TIMESTAMP - ($5 || ' hours')::INTERVAL, CURRENT_TIMESTAMP - ($5 || ' hours')::INTERVAL)
        ON CONFLICT (id) DO NOTHING`,
-      [p.id, p.user_id, p.images[0], p.caption],
+      [p.id, p.user_id, p.images[0], p.caption, String(p.hoursAgo)],
     );
 
     for (let idx = 0; idx < p.images.length; idx++) {
@@ -126,30 +292,45 @@ async function seed() {
 
   // 3. Follows between dummy users & existing users
   const followPairs = [
-    // Dummy users follow jane & jhon & adad
     [DUMMY_USERS[0].id, EXISTING.jane],
     [DUMMY_USERS[1].id, EXISTING.jane],
     [DUMMY_USERS[2].id, EXISTING.jane],
     [DUMMY_USERS[3].id, EXISTING.jane],
     [DUMMY_USERS[4].id, EXISTING.jane],
+    [DUMMY_USERS[5].id, EXISTING.jane],
+    [DUMMY_USERS[6].id, EXISTING.jane],
+    [DUMMY_USERS[9].id, EXISTING.jane],
     [DUMMY_USERS[0].id, EXISTING.jhon],
     [DUMMY_USERS[1].id, EXISTING.jhon],
     [DUMMY_USERS[2].id, EXISTING.jhon],
     [DUMMY_USERS[3].id, EXISTING.jhon],
+    [DUMMY_USERS[6].id, EXISTING.jhon],
+    [DUMMY_USERS[7].id, EXISTING.jhon],
     [DUMMY_USERS[0].id, EXISTING.adad],
     [DUMMY_USERS[2].id, EXISTING.adad],
-    // Existing users follow back some dummy users (so stories & home feed populate)
+    [DUMMY_USERS[8].id, EXISTING.adad],
+    // Existing users follow dummy accounts
     [EXISTING.jane, DUMMY_USERS[0].id],
     [EXISTING.jane, DUMMY_USERS[1].id],
     [EXISTING.jane, DUMMY_USERS[2].id],
+    [EXISTING.jane, DUMMY_USERS[6].id],
+    [EXISTING.jane, DUMMY_USERS[9].id],
     [EXISTING.jhon, DUMMY_USERS[0].id],
     [EXISTING.jhon, DUMMY_USERS[3].id],
     [EXISTING.jhon, DUMMY_USERS[4].id],
+    [EXISTING.jhon, DUMMY_USERS[7].id],
     // Cross-follows among dummy users
     [DUMMY_USERS[0].id, DUMMY_USERS[1].id],
     [DUMMY_USERS[1].id, DUMMY_USERS[0].id],
     [DUMMY_USERS[2].id, DUMMY_USERS[0].id],
     [DUMMY_USERS[3].id, DUMMY_USERS[4].id],
+    [DUMMY_USERS[5].id, DUMMY_USERS[9].id],
+    [DUMMY_USERS[6].id, DUMMY_USERS[0].id],
+    [DUMMY_USERS[7].id, DUMMY_USERS[11].id],
+    [DUMMY_USERS[8].id, DUMMY_USERS[4].id],
+    [DUMMY_USERS[9].id, DUMMY_USERS[1].id],
+    [DUMMY_USERS[10].id, DUMMY_USERS[6].id],
+    [DUMMY_USERS[11].id, DUMMY_USERS[5].id],
   ];
 
   for (const [followerId, followingId] of followPairs) {
@@ -194,10 +375,32 @@ async function seed() {
     [DUMMY_POSTS[0].id, DUMMY_USERS[2].id],
     [DUMMY_POSTS[1].id, DUMMY_USERS[0].id],
     [DUMMY_POSTS[2].id, EXISTING.jhon],
+    // Additional likes on existing & new posts
+    ["hdh4RmNy", DUMMY_USERS[6].id],
+    ["hdh4RmNy", DUMMY_USERS[9].id],
+    ["4Ch1R7UL", DUMMY_USERS[6].id],
+    ["oAK6ggPn", DUMMY_USERS[7].id],
+    [DUMMY_POSTS[3].id, DUMMY_USERS[0].id],
+    [DUMMY_POSTS[3].id, EXISTING.jane],
+    [DUMMY_POSTS[4].id, DUMMY_USERS[8].id],
+    [DUMMY_POSTS[4].id, DUMMY_USERS[6].id],
+    [DUMMY_POSTS[5].id, DUMMY_USERS[11].id],
+    [DUMMY_POSTS[6].id, DUMMY_USERS[0].id],
+    [DUMMY_POSTS[6].id, EXISTING.jane],
+    [DUMMY_POSTS[7].id, DUMMY_USERS[5].id],
+    [DUMMY_POSTS[8].id, DUMMY_USERS[4].id],
+    [DUMMY_POSTS[9].id, DUMMY_USERS[1].id],
+    [DUMMY_POSTS[9].id, EXISTING.jane],
+    [DUMMY_POSTS[10].id, DUMMY_USERS[6].id],
+    [DUMMY_POSTS[11].id, DUMMY_USERS[7].id],
+    [DUMMY_POSTS[12].id, DUMMY_USERS[9].id],
+    [DUMMY_POSTS[13].id, DUMMY_USERS[0].id],
+    [DUMMY_POSTS[14].id, DUMMY_USERS[3].id],
   ];
 
   let notifSeq = 1;
   for (const [postId, userId] of likePairs) {
+    const seq = notifSeq++;
     if (!existingPostMap[postId]) continue;
     const res = await Pool.query(
       `INSERT INTO likes(user_id, post_id)
@@ -211,7 +414,7 @@ async function seed() {
         `INSERT INTO notifications(id, recipient_id, actor_id, kind, target_id)
          VALUES($1, $2, $3, 'like', $4)
          ON CONFLICT (id) DO NOTHING`,
-        [`55555555-5555-4555-8555-${String(notifSeq++).padStart(12, "0")}`, ownerId, userId, postId],
+        [`55555555-5555-4555-8555-${String(seq).padStart(12, "0")}`, ownerId, userId, postId],
       );
     }
   }
@@ -223,6 +426,10 @@ async function seed() {
     ["4Ch1R7UL", DUMMY_USERS[2].id],
     ["oAK6ggPn", DUMMY_USERS[3].id],
     [DUMMY_POSTS[0].id, EXISTING.jane],
+    [DUMMY_POSTS[6].id, EXISTING.jane],
+    [DUMMY_POSTS[9].id, EXISTING.jane],
+    [DUMMY_POSTS[7].id, DUMMY_USERS[5].id],
+    [DUMMY_POSTS[4].id, DUMMY_USERS[8].id],
   ];
   for (const [postId, userId] of savePairs) {
     if (!existingPostMap[postId]) continue;
@@ -290,6 +497,42 @@ async function seed() {
       actor: DUMMY_USERS[1],
       body: "That morning espresso looks so good.",
     },
+    {
+      id: "66666666-6666-4666-8666-666666666610",
+      post_id: DUMMY_POSTS[3].id,
+      actor: DUMMY_USERS[0],
+      body: "What switch profile is that?",
+    },
+    {
+      id: "66666666-6666-4666-8666-666666666611",
+      post_id: DUMMY_POSTS[4].id,
+      actor: DUMMY_USERS[8],
+      body: "Worth waking up at 4 AM for this view!",
+    },
+    {
+      id: "66666666-6666-4666-8666-666666666612",
+      post_id: DUMMY_POSTS[6].id,
+      actor: DUMMY_USERS[9],
+      body: "Those film colors never miss.",
+    },
+    {
+      id: "66666666-6666-4666-8666-666666666613",
+      post_id: DUMMY_POSTS[7].id,
+      actor: DUMMY_USERS[5],
+      body: "Save a slice for tea time!",
+    },
+    {
+      id: "66666666-6666-4666-8666-666666666614",
+      post_id: DUMMY_POSTS[9].id,
+      actor: DUMMY_USERS[1],
+      body: "Love the Swiss grid spacing here.",
+    },
+    {
+      id: "66666666-6666-4666-8666-666666666615",
+      post_id: "hdh4RmNy",
+      actor: DUMMY_USERS[6],
+      body: "Super clean light balance.",
+    },
   ];
 
   for (const c of commentsSeed) {
@@ -337,6 +580,24 @@ async function seed() {
       story_image: "https://picsum.photos/seed/fungram-story-4/600/1000",
       story_caption: "New sketch in progress",
     },
+    {
+      story_id: "88888888-8888-4888-8888-888888888805",
+      user_id: DUMMY_USERS[6].id,
+      story_image: "https://picsum.photos/seed/fungram-story-5/600/1000",
+      story_caption: "Darkroom scan batch ready",
+    },
+    {
+      story_id: "88888888-8888-4888-8888-888888888806",
+      user_id: DUMMY_USERS[9].id,
+      story_image: "https://picsum.photos/seed/fungram-story-6/600/1000",
+      story_caption: "Typography poster proof",
+    },
+    {
+      story_id: "88888888-8888-4888-8888-888888888807",
+      user_id: DUMMY_USERS[7].id,
+      story_image: "https://picsum.photos/seed/fungram-story-7/600/1000",
+      story_caption: "Fresh bake just came out",
+    },
   ];
   for (const s of storiesSeed) {
     await Pool.query(
@@ -375,6 +636,18 @@ async function seed() {
           id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03",
           senderId: DUMMY_USERS[1].id,
           body: "Hi Jhon! Really liked your recent uploads.",
+        },
+      ],
+    },
+    {
+      convId: "99999999-9999-4999-8999-999999999903",
+      peerA: DUMMY_USERS[9].id,
+      peerB: EXISTING.jane,
+      messages: [
+        {
+          id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa04",
+          senderId: DUMMY_USERS[9].id,
+          body: "Hi Jane, we are doing a print showcase next week if you want to join!",
         },
       ],
     },
