@@ -1,7 +1,6 @@
 const {
-  findEmail,
   updateUser,
-  findNick,
+  findByUsername,
   findId,
   selectAllUser,
   selectUser,
@@ -12,7 +11,10 @@ const {
   searchUsers,
 } = require("../models/user.model");
 const { createNotification } = require("../models/notification.model");
-const { resolveAuthUserId } = require("../helpers/authUser.helper");
+const {
+  resolveAuthUser,
+  resolveAuthUserId,
+} = require("../helpers/authUser.helper");
 const {
   extractCloudinaryPublicId,
   destroyCloudinaryAssets,
@@ -23,20 +25,17 @@ const cloudinary = require("../config/cloudinary");
 const usersController = {
   profile: async (req, res) => {
     try {
-      const user_email = req.payload.user_email;
-      const {
-        rows: [user],
-      } = await findEmail(user_email);
+      const user = await resolveAuthUser(req);
       if (!user) {
         return commonHelper.failed(res, {
           code: 404,
           message: "User not found",
         });
       }
-      delete user.user_password;
+      delete user.password_hash;
       const {
         rows: [counts],
-      } = await selectFollowCounts(user.user_id);
+      } = await selectFollowCounts(user.id);
       return commonHelper.response(
         res,
         {
@@ -66,20 +65,20 @@ const usersController = {
         });
       }
 
-      const user_id = String(req.params.id);
-      if (authUserId !== user_id) {
+      const id = String(req.params.id);
+      if (authUserId !== id) {
         return commonHelper.failed(res, {
           code: 403,
           message: "You are not allowed to update this profile",
         });
       }
 
-      const { user_email, user_fullname, user_nickname, user_bio } = req.body;
+      const { email, display_name, username, bio } = req.body;
       const hasBodyField =
-        user_email !== undefined ||
-        user_fullname !== undefined ||
-        user_nickname !== undefined ||
-        user_bio !== undefined;
+        email !== undefined ||
+        display_name !== undefined ||
+        username !== undefined ||
+        bio !== undefined;
 
       if (!hasBodyField && !req.file) {
         return commonHelper.failed(res, {
@@ -88,7 +87,7 @@ const usersController = {
         });
       }
 
-      const { rows, rowCount } = await findId(user_id);
+      const { rows, rowCount } = await findId(id);
       if (!rowCount) {
         return commonHelper.failed(res, {
           code: 404,
@@ -96,25 +95,32 @@ const usersController = {
         });
       }
 
-      const oldPhotoPublicId = extractCloudinaryPublicId(rows[0]?.user_photo);
-      let user_photo;
+      const oldPhotoPublicId = extractCloudinaryPublicId(rows[0]?.avatar_url);
+      let avatar_url;
 
       if (req.file) {
         const uploadResult = await cloudinary.uploader.upload(req.file.path, {
           folder: "Fungram/Profile",
         });
         uploadedPublicId = uploadResult.public_id;
-        user_photo = uploadResult.secure_url;
+        avatar_url = uploadResult.secure_url;
       }
 
       const result = await updateUser({
-        user_id,
-        user_email,
-        user_fullname,
-        user_nickname,
-        user_bio,
-        user_photo,
+        id,
+        email,
+        display_name,
+        username,
+        bio,
+        avatar_url,
       });
+
+      if (!result.rowCount) {
+        return commonHelper.failed(res, {
+          code: 400,
+          message: "No valid profile fields provided to update",
+        });
+      }
 
       if (
         req.file &&
@@ -133,6 +139,12 @@ const usersController = {
     } catch (error) {
       if (uploadedPublicId) {
         await destroyCloudinaryAssets([uploadedPublicId]).catch(() => {});
+      }
+      if (error.code === "23505") {
+        return commonHelper.failed(res, {
+          code: 409,
+          message: "Username or email is already taken",
+        });
       }
       return commonHelper.failed(res, {
         code: 500,
@@ -181,15 +193,15 @@ const usersController = {
   getDetailUser: async (req, res) => {
     try {
       const viewerUserId = await resolveAuthUserId(req);
-      const user_nickname = String(req.params.nick);
-      const { rowCount } = await findNick(user_nickname);
+      const username = String(req.params.nick);
+      const { rowCount } = await findByUsername(username);
       if (!rowCount) {
         return commonHelper.failed(res, {
           code: 404,
           message: "User not found",
         });
       }
-      const result = await selectUser(user_nickname, viewerUserId);
+      const result = await selectUser(username, viewerUserId);
       return commonHelper.response(
         res,
         result.rows,

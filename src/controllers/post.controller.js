@@ -135,19 +135,19 @@ const postsController = {
       );
       uploadedPublicIds = uploadResults.map((r) => r.public_id);
       const post_image = uploadResults[0].secure_url;
-      const { post_captions } = req.body;
+      const { caption } = req.body;
       const post_id = uuidv4();
       const result = await insertPost({
-        post_id,
+        id: post_id,
         user_id,
         post_image,
-        post_captions,
+        caption,
       });
       await insertPostImages(
         post_id,
         uploadResults.map((r, index) => ({
-          img_id: uuidv4(),
-          img_url: r.secure_url,
+          id: uuidv4(),
+          media_url: r.secure_url,
           media_type: `${r.resource_type || "image"}/${r.format || "jpeg"}`,
           width: r.width || null,
           height: r.height || null,
@@ -186,7 +186,7 @@ const postsController = {
         });
       }
       const post_id = String(req.params.id);
-      const { post_captions } = req.body;
+      const { caption } = req.body;
       const { rows, rowCount } = await selectPost(post_id);
       if (!rowCount) {
         return commonHelper.failed(res, {
@@ -200,7 +200,7 @@ const postsController = {
           message: "You are not allowed to update this post",
         });
       }
-      const result = await updatePost({ post_id, post_captions });
+      const result = await updatePost({ id: post_id, caption });
       return commonHelper.response(
         res,
         result.rows,
@@ -243,7 +243,7 @@ const postsController = {
         storedImages
           .map(
             (img) =>
-              img.public_id || extractCloudinaryPublicId(img.img_url, ""),
+              img.public_id || extractCloudinaryPublicId(img.media_url, ""),
           )
           .filter(Boolean),
       );

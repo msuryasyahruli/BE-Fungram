@@ -3,10 +3,8 @@ const Pool = require("../config/db");
 const SORT_BY_COLUMN_MAP = {
   created_at: "posts.created_at",
   updated_at: "posts.updated_at",
-  post_id: "posts.id",
   id: "posts.id",
   user_id: "posts.user_id",
-  post_captions: "posts.caption",
   caption: "posts.caption",
 };
 const ALLOWED_SORT_DIR = new Set(["ASC", "DESC"]);
@@ -17,9 +15,9 @@ const selectAllPosts = (limit, offset, sortby, sort, viewerUserId = null) => {
     ? String(sort).toUpperCase()
     : "DESC";
   return Pool.query(
-    `SELECT users.username AS user_nickname, users.avatar_url AS user_photo,
+    `SELECT users.username, users.avatar_url,
       users.verify, users.is_verified_badge,
-      posts.id AS post_id, posts.user_id, posts.post_image, posts.caption AS post_captions,
+      posts.id, posts.user_id, posts.post_image, posts.caption,
       posts.created_at, posts.updated_at,
       COALESCE(
         ARRAY_AGG(post_media.media_url ORDER BY post_media.position ASC, post_media.created_at ASC)
@@ -54,9 +52,9 @@ const selectAllPosts = (limit, offset, sortby, sort, viewerUserId = null) => {
 
 const selectPost = (post_id, viewerUserId = null) => {
   return Pool.query(
-    `SELECT users.username AS user_nickname, users.avatar_url AS user_photo,
+    `SELECT users.username, users.avatar_url,
       users.is_verified_badge,
-      posts.id AS post_id, posts.user_id, posts.post_image, posts.caption AS post_captions,
+      posts.id, posts.user_id, posts.post_image, posts.caption,
       posts.created_at, posts.updated_at,
       COALESCE(
         ARRAY_AGG(post_media.media_url ORDER BY post_media.position ASC, post_media.created_at ASC)
@@ -89,7 +87,7 @@ const selectPost = (post_id, viewerUserId = null) => {
 
 const selectByUser = (user_id) => {
   return Pool.query(
-    `SELECT posts.id AS post_id, posts.user_id, posts.post_image, posts.caption AS post_captions,
+    `SELECT posts.id, posts.user_id, posts.post_image, posts.caption,
       posts.created_at, posts.updated_at,
       COALESCE(
         ARRAY_AGG(post_media.media_url ORDER BY post_media.position ASC, post_media.created_at ASC)
@@ -107,9 +105,9 @@ const selectByUser = (user_id) => {
 
 const selectSavedByUser = (user_id) => {
   return Pool.query(
-    `SELECT posts.id AS post_id, posts.user_id, posts.post_image, posts.caption AS post_captions,
+    `SELECT posts.id, posts.user_id, posts.post_image, posts.caption,
       posts.created_at, posts.updated_at,
-      users.username AS user_nickname, users.avatar_url AS user_photo, users.is_verified_badge,
+      users.username, users.avatar_url, users.is_verified_badge,
       COALESCE(
         ARRAY_AGG(post_media.media_url ORDER BY post_media.position ASC, post_media.created_at ASC)
         FILTER (WHERE post_media.media_url IS NOT NULL),
@@ -178,12 +176,12 @@ const toggleSavedPost = async (post_id, user_id) => {
 };
 
 const insertPost = (data) => {
-  const { post_id, user_id, post_image, post_captions } = data;
+  const { id, user_id, post_image, caption } = data;
   return Pool.query(
     `INSERT INTO posts(id, post_image, caption, user_id)
      VALUES($1, $2, $3, $4)
-     RETURNING id AS post_id, user_id, post_image, caption AS post_captions, created_at, updated_at`,
-    [post_id, post_image, post_captions || "", user_id],
+     RETURNING id, user_id, post_image, caption, created_at, updated_at`,
+    [id, post_image, caption || "", user_id],
   );
 };
 
@@ -195,9 +193,9 @@ const insertPostImages = (post_id, images) => {
   const placeholders = images.map((img, i) => {
     const base = i * 8;
     values.push(
-      img.img_id,
+      img.id,
       post_id,
-      img.img_url,
+      img.media_url,
       img.media_type || "image/jpeg",
       img.width ?? null,
       img.height ?? null,
@@ -209,33 +207,33 @@ const insertPostImages = (post_id, images) => {
   return Pool.query(
     `INSERT INTO post_media(id, post_id, media_url, media_type, width, height, position, public_id)
      VALUES ${placeholders.join(", ")}
-     RETURNING id AS img_id, post_id, media_url AS img_url, media_type, width, height, position, public_id, created_at, updated_at`,
+     RETURNING id, post_id, media_url, media_type, width, height, position, public_id, created_at, updated_at`,
     values,
   );
 };
 
 const selectPostImages = (post_id) => {
   return Pool.query(
-    `SELECT id AS img_id, media_url AS img_url, media_type, width, height, position, public_id
+    `SELECT id, media_url, media_type, width, height, position, public_id
      FROM post_media WHERE post_id = $1 ORDER BY position ASC, created_at ASC`,
     [post_id],
   );
 };
 
 const updatePost = (data) => {
-  const { post_id, post_captions } = data;
+  const { id, caption } = data;
   return Pool.query(
     `UPDATE posts SET caption = $1, updated_at = CURRENT_TIMESTAMP
      WHERE id = $2 AND deleted_at IS NULL
-     RETURNING id AS post_id, user_id, post_image, caption AS post_captions, created_at, updated_at`,
-    [post_captions, post_id],
+     RETURNING id, user_id, post_image, caption, created_at, updated_at`,
+    [caption, id],
   );
 };
 
-const deletePost = (post_id) => {
+const deletePost = (id) => {
   return Pool.query(
-    "DELETE FROM posts WHERE id = $1 RETURNING id AS post_id",
-    [post_id],
+    "DELETE FROM posts WHERE id = $1 RETURNING id",
+    [id],
   );
 };
 
@@ -243,10 +241,10 @@ const countData = () => {
   return Pool.query("SELECT COUNT(*) FROM posts WHERE deleted_at IS NULL");
 };
 
-const findId = (post_id) => {
+const findId = (id) => {
   return Pool.query(
-    "SELECT id AS post_id, user_id FROM posts WHERE id = $1 AND deleted_at IS NULL",
-    [post_id],
+    "SELECT id, user_id FROM posts WHERE id = $1 AND deleted_at IS NULL",
+    [id],
   );
 };
 

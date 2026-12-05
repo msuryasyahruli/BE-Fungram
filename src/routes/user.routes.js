@@ -6,12 +6,17 @@ const upload = require("../middlewares/upload.middleware");
 const validate = require("../middlewares/validate.middleware");
 const {
   getAllUsersQuerySchema,
+  searchUsersQuerySchema,
   updateUserSchema,
 } = require("../validations/user.validation");
 
 router
   .get("/me", protect, usersController.profile)
-  .get("/search", usersController.searchUsers)
+  .get(
+    "/search",
+    validate(searchUsersQuerySchema, "query"),
+    usersController.searchUsers,
+  )
   .get(
     "/",
     optionalProtect,
@@ -25,7 +30,7 @@ router
   .put(
     "/:id",
     protect,
-    upload.single("user_photo"),
+    upload.single("avatar_url"),
     validate(updateUserSchema),
     usersController.updateUser,
   );

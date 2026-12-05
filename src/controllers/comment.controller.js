@@ -39,7 +39,7 @@ const commentsController = {
         });
       }
 
-      const { comment_text, post_id } = req.body;
+      const { body, post_id } = req.body;
       const {
         rows: [postRow],
         rowCount: postExists,
@@ -53,17 +53,17 @@ const commentsController = {
 
       const comment_id = uuidv4();
       const result = await insertComment({
-        comment_id,
-        comment_text: comment_text.trim(),
+        id: comment_id,
+        body,
         post_id,
-        user_id: authUser.user_id,
-        user_nickname: authUser.user_nickname,
+        user_id: authUser.id,
+        username: authUser.username,
       });
 
       if (postRow?.user_id) {
         await createNotification({
           recipient_id: postRow.user_id,
-          actor_id: authUser.user_id,
+          actor_id: authUser.id,
           kind: "comment",
           target_id: post_id,
         }).catch(() => {});
@@ -102,8 +102,8 @@ const commentsController = {
         });
       }
       const isOwner =
-        rows[0].user_id === authUser.user_id ||
-        rows[0].user_nickname === authUser.user_nickname;
+        rows[0].user_id === authUser.id ||
+        rows[0].username === authUser.username;
       if (!isOwner) {
         return commonHelper.failed(res, {
           code: 403,

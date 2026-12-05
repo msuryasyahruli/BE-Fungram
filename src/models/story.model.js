@@ -4,7 +4,7 @@ const selectActiveStories = (viewerUserId) => {
   return Pool.query(
     `SELECT stories.story_id, stories.user_id, stories.story_image, stories.story_caption,
             stories.created_at, stories.expires_at,
-            users.username AS user_nickname, users.avatar_url AS user_photo, users.is_verified_badge
+            users.username, users.avatar_url, users.is_verified_badge
      FROM stories
      INNER JOIN users ON users.id = stories.user_id
      WHERE stories.expires_at > CURRENT_TIMESTAMP

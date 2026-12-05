@@ -1,21 +1,13 @@
 const Joi = require("joi");
+const { paginationQuerySchema } = require("./shared.validation");
 
-const getAllPostsQuerySchema = Joi.object({
-  page: Joi.number().integer().min(1).optional().messages({
-    "number.base": "Page must be a number",
-    "number.min": "Page must be at least 1",
-  }),
-  limit: Joi.number().integer().min(1).max(100).optional().messages({
-    "number.base": "Limit must be a number",
-    "number.min": "Limit must be at least 1",
-    "number.max": "Limit must be at most 100",
-  }),
+const getAllPostsQuerySchema = paginationQuerySchema(100).keys({
   sortby: Joi.string()
-    .valid("created_at", "updated_at", "post_id", "id", "user_id", "post_captions", "caption")
+    .valid("created_at", "updated_at", "id", "user_id", "caption")
     .optional()
     .messages({
       "any.only":
-        "Sortby must be one of created_at, updated_at, post_id, id, user_id, post_captions, caption",
+        "Sortby must be one of created_at, updated_at, id, user_id, caption",
     }),
   sort: Joi.string()
     .valid("ASC", "DESC", "asc", "desc")
@@ -26,17 +18,17 @@ const getAllPostsQuerySchema = Joi.object({
 });
 
 const createPostSchema = Joi.object({
-  user_id: Joi.string().optional().messages({
-    "string.base": "User ID must be a string",
-  }),
-  post_captions: Joi.string().allow("").optional().messages({
+  caption: Joi.string().trim().max(2200).allow("", null).optional().messages({
     "string.base": "Caption must be a string",
+    "string.max": "Caption must be at most 2200 characters",
   }),
 });
 
 const updatePostSchema = Joi.object({
-  post_captions: Joi.string().required().messages({
+  caption: Joi.string().trim().min(1).max(2200).required().messages({
     "string.empty": "Caption is not allowed to be empty",
+    "string.min": "Caption is not allowed to be empty",
+    "string.max": "Caption must be at most 2200 characters",
     "any.required": "Caption is required",
   }),
 });

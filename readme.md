@@ -106,11 +106,11 @@ Protected routes require header:
 | `GET` | `/user/me` | Bearer | Get authenticated user profile with follower/following counts |
 | `GET` | `/user/search?q=` | Public | Search verified users by username or display name |
 | `GET` | `/user?p=all` | Public (optional Bearer) | List verified users with `is_following` |
-| `GET` | `/user/:nick` | Public (optional Bearer) | Get user profile by nickname with counts and `is_following` |
+| `GET` | `/user/:nick` | Public (optional Bearer) | Get user profile by username with counts and `is_following` |
 | `GET` | `/user/:id/followers` | Public | List followers for a user |
 | `GET` | `/user/:id/following` | Public | List accounts followed by a user |
 | `POST` | `/user/:id/follow` | Bearer | Toggle follow/unfollow for a user |
-| `PUT` | `/user/:id` | Bearer (owner) | Update profile fields and/or upload `user_photo` (`multipart/form-data`, max 2 MB) |
+| `PUT` | `/user/:id` | Bearer (owner) | Update profile fields and/or upload `avatar_url` (`multipart/form-data`, max 2 MB) |
 
 ### Posts (`/api/v1/post`)
 

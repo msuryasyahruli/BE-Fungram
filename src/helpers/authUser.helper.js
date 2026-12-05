@@ -1,20 +1,30 @@
 const { findEmail } = require("../models/user.model");
 
+function extractTokenIdentity(payload) {
+  return {
+    id: payload?.id || payload?.user_id || null,
+    email: payload?.email || payload?.user_email || null,
+  };
+}
+
 async function resolveAuthUser(req) {
-  if (!req.payload?.user_email) return null;
+  const { email } = extractTokenIdentity(req.payload);
+  if (!email) return null;
   const {
     rows: [user],
-  } = await findEmail(req.payload.user_email);
+  } = await findEmail(email);
   return user || null;
 }
 
 async function resolveAuthUserId(req) {
-  if (req.payload?.user_id) return req.payload.user_id;
+  const { id } = extractTokenIdentity(req.payload);
+  if (id) return id;
   const user = await resolveAuthUser(req);
-  return user?.user_id || null;
+  return user?.id || null;
 }
 
 module.exports = {
+  extractTokenIdentity,
   resolveAuthUser,
   resolveAuthUserId,
 };

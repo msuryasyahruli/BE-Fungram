@@ -1,4 +1,9 @@
 const Joi = require("joi");
+const {
+  emailField,
+  displayNameField,
+  usernameField,
+} = require("./shared.validation");
 
 const getAllUsersQuerySchema = Joi.object({
   p: Joi.string().valid("all").required().messages({
@@ -8,24 +13,29 @@ const getAllUsersQuerySchema = Joi.object({
   }),
 });
 
+const searchUsersQuerySchema = Joi.object({
+  q: Joi.string().trim().max(100).allow("").optional().messages({
+    "string.max": "Search query must be at most 100 characters",
+  }),
+  limit: Joi.number().integer().min(1).max(50).optional().messages({
+    "number.base": "Limit must be a number",
+    "number.min": "Limit must be at least 1",
+    "number.max": "Limit must be at most 50",
+  }),
+});
+
 const updateUserSchema = Joi.object({
-  user_email: Joi.string().email().allow(null).optional().messages({
-    "string.empty": "Email is not allowed to be empty",
-    "string.email": "Email must be a valid email",
-  }),
-  user_fullname: Joi.string().allow(null).optional().messages({
-    "string.empty": "Fullname is not allowed to be empty",
-  }),
-  user_nickname: Joi.string().max(16).allow(null).optional().messages({
-    "string.empty": "Nickname is not allowed to be empty",
-    "string.max": "Nickname must be at most 16 characters",
-  }),
-  user_bio: Joi.string().allow("").optional().messages({
+  email: emailField(),
+  display_name: displayNameField(),
+  username: usernameField(),
+  bio: Joi.string().trim().max(150).allow("", null).optional().messages({
     "string.base": "Bio must be a string",
+    "string.max": "Bio must be at most 150 characters",
   }),
 });
 
 module.exports = {
   getAllUsersQuerySchema,
+  searchUsersQuerySchema,
   updateUserSchema,
 };

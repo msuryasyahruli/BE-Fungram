@@ -1,12 +1,12 @@
 const Pool = require("../config/db");
 
 const USER_PUBLIC_COLUMNS = `
-  users.id AS user_id,
-  users.email AS user_email,
-  users.display_name AS user_fullname,
-  users.username AS user_nickname,
-  users.avatar_url AS user_photo,
-  users.bio AS user_bio,
+  users.id,
+  users.email,
+  users.display_name,
+  users.username,
+  users.avatar_url,
+  users.bio,
   users.verify,
   users.is_verified_badge,
   users.created_at,
@@ -15,8 +15,8 @@ const USER_PUBLIC_COLUMNS = `
 
 const selectAllUser = (viewerUserId = null) => {
   return Pool.query(
-    `SELECT users.id AS user_id, users.display_name AS user_fullname, users.username AS user_nickname,
-            users.avatar_url AS user_photo, users.verify, users.is_verified_badge,
+    `SELECT users.id, users.display_name, users.username,
+            users.avatar_url, users.verify, users.is_verified_badge,
             CASE
               WHEN $1::VARCHAR IS NULL THEN FALSE
               ELSE EXISTS(
@@ -30,10 +30,10 @@ const selectAllUser = (viewerUserId = null) => {
   );
 };
 
-const selectUser = (user_nickname, viewerUserId = null) => {
+const selectUser = (username, viewerUserId = null) => {
   return Pool.query(
-    `SELECT users.id AS user_id, users.display_name AS user_fullname, users.username AS user_nickname,
-            users.avatar_url AS user_photo, users.bio AS user_bio, users.is_verified_badge,
+    `SELECT users.id, users.display_name, users.username,
+            users.avatar_url, users.bio, users.is_verified_badge,
             (SELECT COUNT(*)::INT FROM follows WHERE follows.following_id = users.id) AS followers_count,
             (SELECT COUNT(*)::INT FROM follows WHERE follows.follower_id = users.id) AS following_count,
             CASE
@@ -45,7 +45,7 @@ const selectUser = (user_nickname, viewerUserId = null) => {
             END AS is_following
      FROM users
      WHERE users.username = $1 AND users.verify = TRUE`,
-    [user_nickname, viewerUserId],
+    [username, viewerUserId],
   );
 };
 
@@ -91,8 +91,8 @@ const toggleFollow = async (follower_id, following_id) => {
 
 const selectFollowers = (user_id) => {
   return Pool.query(
-    `SELECT users.id AS user_id, users.username AS user_nickname, users.display_name AS user_fullname,
-            users.avatar_url AS user_photo, users.is_verified_badge
+    `SELECT users.id, users.username, users.display_name,
+            users.avatar_url, users.is_verified_badge
      FROM follows
      INNER JOIN users ON users.id = follows.follower_id
      WHERE follows.following_id = $1
@@ -103,8 +103,8 @@ const selectFollowers = (user_id) => {
 
 const selectFollowing = (user_id) => {
   return Pool.query(
-    `SELECT users.id AS user_id, users.username AS user_nickname, users.display_name AS user_fullname,
-            users.avatar_url AS user_photo, users.is_verified_badge
+    `SELECT users.id, users.username, users.display_name,
+            users.avatar_url, users.is_verified_badge
      FROM follows
      INNER JOIN users ON users.id = follows.following_id
      WHERE follows.follower_id = $1
@@ -114,24 +114,23 @@ const selectFollowing = (user_id) => {
 };
 
 const createUser = (data) => {
-  const { user_id, user_email, passwordHash, user_fullname, user_nickname } =
-    data;
+  const { id, email, passwordHash, display_name, username } = data;
   return Pool.query(
     "INSERT INTO users(id, email, password_hash, display_name, username) VALUES($1, $2, $3, $4, $5)",
-    [user_id, user_email, passwordHash, user_fullname, user_nickname],
+    [id, email, passwordHash, display_name, username],
   );
 };
 
 const USER_UPDATE_COLUMN_MAP = {
-  user_email: "email",
-  user_fullname: "display_name",
-  user_nickname: "username",
-  user_bio: "bio",
-  user_photo: "avatar_url",
+  email: "email",
+  display_name: "display_name",
+  username: "username",
+  bio: "bio",
+  avatar_url: "avatar_url",
 };
 
 const updateUser = (data) => {
-  const { user_id } = data;
+  const { id } = data;
   const setClauses = [];
   const values = [];
 
@@ -140,8 +139,8 @@ const updateUser = (data) => {
   )) {
     if (
       data[inputField] !== undefined &&
-      (inputField === "user_bio" ||
-        inputField === "user_photo" ||
+      (inputField === "bio" ||
+        inputField === "avatar_url" ||
         data[inputField] !== null)
     ) {
       values.push(data[inputField]);
@@ -154,33 +153,33 @@ const updateUser = (data) => {
   }
 
   setClauses.push("updated_at = CURRENT_TIMESTAMP");
-  values.push(user_id);
+  values.push(id);
   return Pool.query(
     `UPDATE users SET ${setClauses.join(", ")} WHERE id = $${values.length} RETURNING ${USER_PUBLIC_COLUMNS}`,
     values,
   );
 };
 
-const findEmail = (user_email) => {
+const findEmail = (email) => {
   return Pool.query(
-    `SELECT ${USER_PUBLIC_COLUMNS}, users.password_hash AS user_password
+    `SELECT ${USER_PUBLIC_COLUMNS}, users.password_hash
      FROM users WHERE LOWER(users.email) = LOWER($1)`,
-    [user_email],
+    [email],
   );
 };
 
-const findNick = (user_nickname) => {
+const findByUsername = (username) => {
   return Pool.query(
-    `SELECT ${USER_PUBLIC_COLUMNS}, users.password_hash AS user_password
+    `SELECT ${USER_PUBLIC_COLUMNS}, users.password_hash
      FROM users WHERE users.username = $1`,
-    [user_nickname],
+    [username],
   );
 };
 
-const findId = (user_id) => {
+const findId = (id) => {
   return Pool.query(
-    "SELECT id AS user_id, avatar_url AS user_photo FROM users WHERE id = $1",
-    [user_id],
+    "SELECT id, avatar_url FROM users WHERE id = $1",
+    [id],
   );
 };
 
@@ -192,8 +191,8 @@ const searchUsers = (query = "", limit = 20) => {
   const escaped = trimmed.replace(/[\\%_]/g, "\\$&");
   const pattern = `%${escaped}%`;
   return Pool.query(
-    `SELECT id AS user_id, username AS user_nickname, display_name AS user_fullname,
-            bio AS user_bio, avatar_url AS user_photo, is_verified_badge, created_at
+    `SELECT id, username, display_name,
+            bio, avatar_url, is_verified_badge, created_at
      FROM users
      WHERE (username ILIKE $1 ESCAPE '\\' OR display_name ILIKE $1 ESCAPE '\\')
        AND verify = TRUE
@@ -207,7 +206,7 @@ module.exports = {
   createUser,
   updateUser,
   findEmail,
-  findNick,
+  findByUsername,
   findId,
   selectAllUser,
   selectUser,

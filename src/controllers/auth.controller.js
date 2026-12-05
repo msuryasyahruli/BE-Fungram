@@ -1,4 +1,8 @@
-const { createUser, findEmail, findNick } = require("../models/user.model");
+const {
+  createUser,
+  findEmail,
+  findByUsername,
+} = require("../models/user.model");
 const {
   insertRefreshToken,
   findRefreshToken,
@@ -7,6 +11,7 @@ const {
 const bcrypt = require("bcryptjs");
 const { v4: uuidv4 } = require("uuid");
 const authHelper = require("../helpers/auth.helper");
+const { extractTokenIdentity } = require("../helpers/authUser.helper");
 const commonHelper = require("../helpers/common.helper");
 
 const REFRESH_TTL_MS = 24 * 60 * 60 * 1000;
@@ -14,9 +19,8 @@ const REFRESH_TTL_MS = 24 * 60 * 60 * 1000;
 const authController = {
   registerUser: async (req, res) => {
     try {
-      const { user_email, user_fullname, user_nickname, user_password } =
-        req.body;
-      const { rowCount } = await findEmail(user_email);
+      const { email, display_name, username, password } = req.body;
+      const { rowCount } = await findEmail(email);
       if (rowCount) {
         return commonHelper.failed(res, {
           code: 409,
@@ -25,21 +29,21 @@ const authController = {
       }
       const {
         rows: [user],
-      } = await findNick(user_nickname);
+      } = await findByUsername(username);
       if (user) {
         return commonHelper.failed(res, {
           code: 409,
-          message: "Nickname is already taken",
+          message: "Username is already taken",
         });
       }
 
-      const passwordHash = bcrypt.hashSync(user_password);
-      const user_id = uuidv4();
+      const passwordHash = bcrypt.hashSync(password);
+      const id = uuidv4();
       const result = await createUser({
-        user_id,
-        user_email,
-        user_fullname,
-        user_nickname,
+        id,
+        email,
+        display_name,
+        username,
         passwordHash,
       });
       return commonHelper.response(
@@ -58,20 +62,17 @@ const authController = {
 
   loginUser: async (req, res) => {
     try {
-      const { user_email, user_password } = req.body;
+      const { email, password } = req.body;
       const {
         rows: [user],
-      } = await findEmail(user_email);
+      } = await findEmail(email);
       if (!user) {
         return commonHelper.failed(res, {
           code: 401,
           message: "Invalid email",
         });
       }
-      const validPassword = bcrypt.compareSync(
-        user_password,
-        user.user_password,
-      );
+      const validPassword = bcrypt.compareSync(password, user.password_hash);
       if (!validPassword) {
         return commonHelper.failed(res, {
           code: 401,
@@ -84,16 +85,16 @@ const authController = {
           message: "Account is not verified. Please verify your account first",
         });
       }
-      delete user.user_password;
+      delete user.password_hash;
       const payload = {
-        user_id: user.user_id,
-        user_email: user.user_email,
+        id: user.id,
+        email: user.email,
       };
       const accessToken = authHelper.generateToken(payload);
       const refreshTokenValue = authHelper.refreshToken(payload);
 
       await insertRefreshToken({
-        user_id: user.user_id,
+        user_id: user.id,
         token: refreshTokenValue,
         expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
       });
@@ -124,9 +125,10 @@ const authController = {
         });
       }
 
+      const { id: userId, email: userEmail } = extractTokenIdentity(decoded);
       const payload = {
-        user_id: decoded.user_id,
-        user_email: decoded.user_email,
+        id: userId,
+        email: userEmail,
       };
       const newAccessToken = authHelper.generateToken(payload);
       const newRefreshToken = authHelper.refreshToken(payload);
@@ -135,7 +137,7 @@ const authController = {
         await revokeRefreshToken(refreshToken);
       }
       await insertRefreshToken({
-        user_id: decoded.user_id,
+        user_id: userId,
         token: newRefreshToken,
         expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
       });

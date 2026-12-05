@@ -36,7 +36,7 @@ const handleMulter = (middleware) => (req, res, next) => {
 };
 
 const upload = handleMulter(multerUpload.array("post_image", 10));
-upload.single = (fieldName = "user_photo") =>
+upload.single = (fieldName = "avatar_url") =>
   handleMulter(multerUpload.single(fieldName));
 
 module.exports = upload;
